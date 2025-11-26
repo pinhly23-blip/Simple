@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sale.io Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body { margin:0; font-family: Arial; background:#f5f5f5; }
+header { background:#111; color:#fff; padding:18px; text-align:center; font-size:22px; font-weight:bold; position:sticky; top:0; z-index:999; }
+.container { width:95%; margin:auto; padding-top:20px; }
+.product-grid { display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(230px,1fr)); }
+.product { background:#fff; padding:15px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); }
+.product img { width:100%; border-radius:10px; }
+.add-btn { width:100%; padding:10px; background:#0f9d58; color:#fff; border:none; border-radius:8px; cursor:pointer; margin-top:10px; }
+#cartBtn { position:fixed; right:20px; bottom:20px; background:#111; color:white; width:65px; height:65px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:26px; cursor:pointer; }
+#cartBox { position:fixed; right:20px; bottom:95px; width:330px; background:white; padding:15px; border-radius:10px; display:none; box-shadow:0 0 15px rgba(0,0,0,0.2); }
+.checkout-btn { padding:12px; width:100%; border:none; background:#1e88e5; color:white; font-size:17px; border-radius:8px; cursor:pointer; margin-top:10px; }
+#checkoutPage { display:none; padding:20px; }
+input, select, textarea { width:100%; padding:10px; margin-top:10px; border-radius:6px; border:1px solid #aaa; }
+.pay-btn { width:100%; padding:14px; background:#0a7cff; border:none; color:#fff; font-size:18px; border-radius:8px; margin-top:15px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<header>SALE.IO STORE</header>
+
+<div id="mainPage">
+<div class="container">
+    <div class="product-grid" id="productGrid"></div>
+</div>
+
+<div id="cartBtn">🛒</div>
+
+<div id="cartBox">
+    <h3>Your Cart</h3>
+    <div id="cartItems"></div>
+    <button class="checkout-btn" onclick="openCheckout()">Checkout</button>
+</div>
+</div>
+
+<!-- Checkout Page -->
+<div id="checkoutPage">
+    <h2>Checkout</h2>
+
+    <h3>Buyer Information</h3>
+    <input id="buyerName" placeholder="Your Name">
+    <input id="buyerPhone" placeholder="Phone Number">
+    <textarea id="buyerAddress" placeholder="Address"></textarea>
+
+    <h3>Payment Method</h3>
+    <select id="paymentMethod">
+        <option value="Cash on Delivery">Cash on Delivery</option>
+        <option value="ABA Pay">ABA Pay</option>
+        <option value="Master Card">Master Card</option>
+        <option value="Visa">Visa</option>
+    </select>
+
+    <button class="pay-btn" onclick="completeOrder()">Place Order & Download Excel</button>
+</div>
+
+<script>
+// Products
+const products = [
+    { id:1, name:"Nike Air Max", price:120, img:"https://via.placeholder.com/300" },
+    { id:2, name:"Adidas Ultraboost", price:150, img:"https://via.placeholder.com/300" },
+    { id:3, name:"Puma Runner", price:95, img:"https://via.placeholder.com/300" },
+    { id:4, name:"NB 574 Classic", price:110, img:"https://via.placeholder.com/300" },
+    { id:5, name:"Reebok Classic", price:100, img:"https://via.placeholder.com/300" },
+    { id:6, name:"Asics Gel-Kayano", price:130, img:"https://via.placeholder.com/300" }
+];
+
+let cart = [];
+
+// Load products
+function loadProducts() {
+    let html = "";
+    products.forEach(p => {
+        html += `
+        <div class="product">
+            <img src="${p.img}">
+            <h3>${p.name}</h3>
+            <p><b>$${p.price}</b></p>
+            <label>Size:</label>
+            <select id="size-${p.id}">
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value="L">L</option>
+                <option value="XL">XL</option>
+            </select>
+            <label>Qty:</label>
+            <input id="qty-${p.id}" type="number" min="1" value="1" style="width:60px;margin-top:5px;">
+            <button class="add-btn" onclick="addToCart(${p.id})">Add to Cart</button>
+        </div>`;
+    });
+    document.getElementById("productGrid").innerHTML = html;
+}
+loadProducts();
+
+// Add to cart
+function addToCart(id) {
+    let p = products.find(x => x.id === id);
+    let size = document.getElementById(`size-${id}`).value;
+    let qty = parseInt(document.getElementById(`qty-${id}`).value) || 1;
+    cart.push({ name: p.name, price: p.price, size, qty });
+    renderCart();
+}
+
+// Render cart
+function renderCart() {
+    let html = "";
+    cart.forEach(c => {
+        html += `<p>${c.name} - Size ${c.size} x ${c.qty} <br> $${c.price*c.qty}</p>`;
+    });
+    document.getElementById("cartItems").innerHTML = html;
+    document.getElementById("cartBox").style.display = "block";
+}
+
+// toggle cart
+document.getElementById("cartBtn").onclick = () => {
+    let box = document.getElementById("cartBox");
+    box.style.display = box.style.display === "block" ? "none" : "block";
+};
+
+// go to checkout
+function openCheckout() {
+    document.getElementById("mainPage").style.display = "none";
+    document.getElementById("checkoutPage").style.display = "block";
+}
+
+// complete order
+function completeOrder() {
+    const name = document.getElementById("buyerName").value;
+    const phone = document.getElementById("buyerPhone").value;
+    const address = document.getElementById("buyerAddress").value;
+    const payment = document.getElementById("paymentMethod").value;
+
+    if(!name || !phone || !address) { alert("Please fill all info"); return; }
+    if(cart.length === 0) { alert("Cart is empty"); return; }
+
+    const order = { buyer:{name, phone, address}, payment, cart, date:new Date().toLocaleString() };
+
+    // Save globally in localStorage
+    let allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+    allOrders.push(order);
+    localStorage.setItem("orders", JSON.stringify(allOrders));
+
+    alert("Order placed! ✅");
+
+    cart = [];
+    renderCart();
+    window.location.reload();
+}
+// Inside completeOrder()
+let allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+allOrders.push(order);
+localStorage.setItem("orders", JSON.stringify(allOrders));
+const order = {
+    buyer: {
+        name: document.getElementById("buyerName").value,
+        phone: document.getElementById("buyerPhone").value,
+        address: document.getElementById("buyerAddress").value
+    },
+    payment: document.getElementById("paymentMethod").value,
+    cart: [...cart], // array of items {name, price, size, qty}
+    date: new Date().toLocaleString()
+};
+u
+</script>
+
+</body>
+</html>

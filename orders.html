@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sale.io Orders Export</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body { font-family: Arial; background:#f2f2f2; padding:20px; }
+h2 { text-align:center; margin-bottom:20px; }
+table { width:100%; border-collapse:collapse; background:white; border-radius:10px; overflow:hidden; }
+th, td { border:1px solid #ccc; padding:10px; font-size:14px; text-align:left; }
+th { background:#222; color:white; }
+tr:nth-child(even) { background:#f9f9f9; }
+.btn { padding:10px 15px; background:#111; color:white; border:none; border-radius:5px; margin-bottom:15px; cursor:pointer; }
+.btn:hover { opacity:0.8; }
+</style>
+</head>
+<body>
+
+<button class="btn" onclick="window.location='index.html'">⬅ Back to Store</button>
+<h2>Customer Orders</h2>
+<button class="btn" onclick="exportAllOrders()">Export All Orders to Excel</button>
+
+<table id="ordersTable">
+<tr>
+<th>No</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Address</th>
+<th>Payment</th>
+<th>Product</th>
+<th>Size</th>
+<th>Qty</th>
+<th>Price</th>
+<th>Date</th>
+</tr>
+</table>
+
+<script>
+function loadOrders() {
+    let allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+    let table = document.getElementById("ordersTable");
+    if(allOrders.length === 0) {
+        table.innerHTML += `<tr><td colspan="10" style="text-align:center">No orders yet</td></tr>`;
+        return;
+    }
+    allOrders.forEach((o,index)=>{
+        o.cart.forEach(item=>{
+            table.innerHTML += `<tr>
+                <td>${index+1}</td>
+                <td>${o.buyer.name}</td>
+                <td>${o.buyer.phone}</td>
+                <td>${o.buyer.address}</td>
+                <td>${o.payment}</td>
+                <td>${item.name}</td>
+                <td>${item.size}</td>
+                <td>${item.qty}</td>
+                <td>${item.price}</td>
+                <td>${o.date}</td>
+            </tr>`;
+        });
+    });
+}
+loadOrders();
+
+function exportAllOrders() {
+    let table = document.getElementById("ordersTable");
+    let wb = XLSX.utils.table_to_book(table, { sheet: "All Orders" });
+    XLSX.writeFile(wb, "SaleIO_AllOrders.xlsx");
+}
+function exportAllOrders() {
+    let table = document.getElementById("ordersTable");
+    let wb = XLSX.utils.table_to_book(table, { sheet: "All Orders" });
+    XLSX.writeFile(wb, "SaleIO_AllOrders.xlsx");
+}
+let allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+allOrders.push(order);
+localStorage.setItem("orders", JSON.stringify(allOrders));
+
+</script>
+
+</body>
+</html>
